@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ivi Market - Muyumbu</title>
+<title>Ivi Market - Muyumbu</title><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f7a3d">
 <style>
 *{box-sizing:border-box;font-family:'Segoe UI',Arial}
 body{margin:0;background:#eef5ee;padding-bottom:80px}
@@ -129,6 +130,8 @@ d.innerHTML=`<div><b>${s.stall} - ${s.owner}</b><br><small>📞 ${s.phone} • $
 list.appendChild(d);});
 }
 render();
+</script><script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
