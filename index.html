@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ivi Market - Muyumbu</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Arial}
+body{margin:0;background:#eef5ee;padding-bottom:80px}
+.header{background:linear-gradient(135deg,#0f7a3d,#16b85a);color:white;padding:20px 16px 28px;border-radius:0 0 22px 22px;position:sticky;top:0;z-index:10}
+.header h1{margin:0;font-size:24px}
+.header p{margin:4px 0 0;opacity:.9;font-size:13px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.stat{background:white;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.stat small{color:#666;font-size:12px}
+.stat b{font-size:20px;display:block;margin-top:4px}
+.green{color:#0f7a3d}.red{color:#e11d48}.orange{color:#f59e0b}.blue{color:#2563eb}
+.box{background:white;margin:0 14px 14px;padding:14px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+input,select{width:100%;padding:12px;margin:6px 0;border:1.5px solid #ddd;border-radius:10px;font-size:15px;background:#f9f9f9}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;background:#0f7a3d;color:white;font-weight:700;font-size:16px;margin-top:6px}
+.btn2{background:#111}
+.filters{display:flex;gap:8px;margin:0 14px 12px}
+.filters button{flex:1;padding:10px;border-radius:20px;border:1px solid #ddd;background:white;font-weight:600}
+.filters button.active{background:#0f7a3d;color:white;border-color:#0f7a3d}
+.search{margin:0 14px 12px}
+.stall{background:white;margin:0 14px 10px;padding:13px;border-radius:13px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 6px rgba(0,0,0,.06);border-left:5px solid #ddd}
+.stall.paid{border-left-color:#0f7a3d}.stall.unpaid{border-left-color:#e11d48}
+.stall b{font-size:15px}.stall small{color:#666}
+.tag{font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700}
+.tag.paid{background:#dcfce7;color:#166534}.tag.unpaid{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:6px;margin-top:8px}
+.actions button{padding:7px 10px;border-radius:8px;border:none;font-weight:600;font-size:12px}
+.pay{background:#0f7a3d;color:white}.del{background:#fee2e2;color:#991b1b}.call{background:#dbeafe;color:#1e40af}
+.footer{text-align:center;color:#888;font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>🐷 Ivi Market</h1>
+<p>Muyumbu Pig Breed Ltd • 50 Stalls • Rent Tracker</p>
+</div>
+
+<div class="cards">
+<div class="stat"><small>Total Expected</small><b class="blue" id="exp">0 RWF</b></div>
+<div class="stat"><small>Collected ✅</small><b class="green" id="col">0 RWF</b></div>
+<div class="stat"><small>Not Paid ❌</small><b class="red" id="not">0 RWF</b></div>
+<div class="stat"><small>Stalls Paid</small><b class="orange" id="cnt">0 / 0</b></div>
+</div>
+
+<div class="box">
+<h3 style="margin:0 0 6px">➕ Add / Update Stall</h3>
+<input id="owner" placeholder="Owner Name - ex: Mukamana">
+<input id="phone" placeholder="Phone - ex: 078...">
+<input id="stallNo" placeholder="Stall No - ex: Stall 01">
+<select id="rent">
+<option value="">Select Rent Type</option>
+<option value="5000">Small Stall - 5,000 RWF</option>
+<option value="10000">Medium Stall - 10,000 RWF</option>
+<option value="40000">Big Stall - 40,000 RWF</option>
+<option value="50000">VIP Stall - 50,000 RWF</option>
+</select>
+<select id="month">
+<option>Dec 2026</option><option>Jan 2027</option><option>Feb 2027</option>
+</select>
+<button class="btn" onclick="addStall()">💾 Save Stall</button>
+<button class="btn btn2" onclick="loadDemo()">⚡ Load Demo 50 Stalls</button>
+</div>
+
+<div class="search"><input id="search" placeholder="🔍 Search owner, stall, phone..." oninput="render()"></div>
+<div class="filters">
+<button id="fAll" class="active" onclick="setFilter('all')">All</button>
+<button id="fPaid" onclick="setFilter('paid')">Paid ✅</button>
+<button id="fUnpaid" onclick="setFilter('unpaid')">Not Paid ❌</button>
+</div>
+
+<div id="list"></div>
+
+<div class="box" style="text-align:center">
+<button class="btn" onclick="exportCSV()">📥 Download Excel (CSV)</button>
+<button class="btn btn2" onclick="clearAll()">🗑️ Clear All Data</button>
+</div>
+<p class="footer">Built by Jean Claude • SWD • Muyumbu • Data saved on phone</p>
+
+<script>
+let stalls = JSON.parse(localStorage.getItem('ivi_stalls')||'[]');
+let filter='all';
+function save(){localStorage.setItem('ivi_stalls',JSON.stringify(stalls));}
+function addStall(){
+let o=document.getElementById('owner').value.trim();
+let p=document.getElementById('phone').value.trim();
+let s=document.getElementById('stallNo').value.trim();
+let r=Number(document.getElementById('rent').value);
+let m=document.getElementById('month').value;
+if(!o||!s||!r){alert('Fill Owner, Stall No and Rent');return;}
+let ex=stalls.find(x=>x.stall.toLowerCase()===s.toLowerCase() && x.month===m);
+if(ex){ex.owner=o;ex.phone=p;ex.rent=r;ex.paid=false;}
+else{stalls.push({owner:o,phone:p,stall:s,rent:r,month:m,paid:false,date:new Date().toLocaleDateString()});}
+save();render();
+document.getElementById('owner').value='';document.getElementById('stallNo').value='';document.getElementById('phone').value='';
+alert('Saved ✅');
+}
+function loadDemo(){
+if(stalls.length>0 && !confirm('Replace with demo 50 stalls?'))return;
+stalls=[];let rents=[5000,10000,40000,50000];
+for(let i=1;i<=50;i++){let rent=rents[i%4];stalls.push({owner:'Owner '+i,phone:'07800000'+(10+i),stall:'Stall '+(i<10?'0'+i:i),rent:rent,month:'Dec 2026',paid:i%3===0,date:'2026-12-16'});}
+save();render();alert('50 Demo Stalls Loaded ✅');
+}
+function toggle(i){stalls[i].paid=!stalls[i].paid;save();render();}
+function del(i){if(confirm('Delete this stall?')){stalls.splice(i,1);save();render();}}
+function setFilter(f){filter=f;document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));document.getElementById(f==='all'?'fAll':f==='paid'?'fPaid':'fUnpaid').classList.add('active');render();}
+function exportCSV(){
+let csv='Stall,Owner,Phone,Rent,Month,Paid,Date\n'+stalls.map(s=>`${s.stall},${s.owner},${s.phone},${s.rent},${s.month},${s.paid?'Yes':'No'},${s.date}`).join('\n');
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ivi-market.csv';a.click();
+}
+function clearAll(){if(confirm('Clear all?')){stalls=[];save();render();}}
+function render(){
+let q=(document.getElementById('search').value||'').toLowerCase();
+let list=document.getElementById('list');list.innerHTML='';
+let filtered=stalls.filter((s,i)=>{s._i=i;if(filter==='paid'&&!s.paid)return false;if(filter==='unpaid'&&s.paid)return false;if(q&&!(s.owner.toLowerCase().includes(q)||s.stall.toLowerCase().includes(q)||s.phone.includes(q)))return false;return true;});
+let exp=stalls.reduce((a,s)=>a+s.rent,0);let col=stalls.filter(s=>s.paid).reduce((a,s)=>a+s.rent,0);
+document.getElementById('exp').innerText=exp.toLocaleString()+' RWF';
+document.getElementById('col').innerText=col.toLocaleString()+' RWF';
+document.getElementById('not').innerText=(exp-col).toLocaleString()+' RWF';
+document.getElementById('cnt').innerText=stalls.filter(s=>s.paid).length+' / '+stalls.length;
+if(filtered.length===0){list.innerHTML='<p style="text-align:center;color:#888;padding:20px">No stalls yet. Add one or Load Demo ⚡</p>';return;}
+filtered.forEach(s=>{
+let d=document.createElement('div');d.className='stall '+(s.paid?'paid':'unpaid');
+d.innerHTML=`<div><b>${s.stall} - ${s.owner}</b><br><small>📞 ${s.phone} • ${s.month} • ${s.rent.toLocaleString()} RWF</small><div class="actions"><button class="pay" onclick="toggle(${s._i})">${s.paid?'↩ Mark Unpaid':'✅ Mark Paid'}</button><button class="call" onclick="window.location.href='tel:${s.phone}'">📞 Call</button><button class="del" onclick="del(${s._i})">🗑️</button></div></div><span class="tag ${s.paid?'paid':'unpaid'}">${s.paid?'PAID':'NOT PAID'}</span>`;
+list.appendChild(d);});
+}
+render();
+</script>
+</body>
+</html>
